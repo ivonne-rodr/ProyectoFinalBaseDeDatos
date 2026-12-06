@@ -4,18 +4,23 @@ GO
 Objetivo: Crear los menus de los datos correspondientes a el tipo de material, y
 usuarios existentes.
 Autor: Lia Huerta Viveros | Requerimientos/RN: RT-03, RT-04, RF-05, RF-06, RF-07, RF16
-Parámetros, tipos y valores permitidos: Sin parametros, se insertan valores fijos 
-en tablas comoRoles (idRol, nombreRol): R1 Alumno, R2 Docente, R3 Bibliotecario.
-TiposMateriales: T1 Libro, T2 Tesis, T3 Recurso electrónico, T4 Material complementario,
-T5 Video, T6 Libro de referencia, T7 Libro de literatura. Límite de préstamos, días de préstamo,
-renovación (máximo 1, de 7 días) y multa de $1.00 por día según la política de circulación
-de la Biblioteca FEI.
+Parámetros, tipos y valores permitidos:
+Sin parámetros. Inserta valores fijos en:
+Roles (idRol, nombreRol): R1 Alumno, R2 Docente, R3 Bibliotecario.
+TiposMateriales: T1 Libro (límite 4, 7 días, renueva 1x7), T2 Tesis (límite 3, 7 días, renueva 1x7),
+-T3 Recurso electrónico (límite 3, 7 días, renueva 1x7), 
+-T4 Material complementario (límite 4, 7 días, renueva 1x7),
+-T5 Video (límite 2, 7 días, sin renovación), 
+-T6 Libro de referencia (límite 2, 7 días, sin renovación),
+-T7 Libro de literatura (límite 3, 45 días, sin renovación).
+Monto de sanción diaria: $1.00 en todos los tipos.
 Resultado/columnas o identificador de salida: Sin salida.
-Validaciones, errores y permisos requeridos: Debe ejecutarse una vez.
-Prueba válida, frontera e inválida: 
-Válida: SELECT COUNT(*) devuelve 3, 7 y 1 filas.
-Frontera: Video y Libro de referencia (límite 2) y Libro de literatura (45 días).
-Inválida: ejecutarlo por segunda vez, que rechaza las llaves duplicadas.
+Validaciones, errores y permisos requeridos:
+Debe ejecutarse una vez sobre la base de datos inicializada.
+Prueba válida, frontera e inválida:
+Válida: SELECT COUNT(*) devuelve 3 en Roles y 7 en TiposMateriales tras la primera ejecución.
+Frontera: Video y Libro de referencia (límite 2, sin renovación) y Libro de literatura (45 días, sin renovación).
+Inválida: ejecutar el script por segunda vez
 */
 USE BibliotecaFEI;
 GO
