@@ -1,8 +1,8 @@
 USE BibliotecaFEI;
 GO
 /* Procedimiento: dbo.spi_recursos_electronicos
-Objetivo: Alta de un recurso electrónico (Materiales + RecursosElectronicos), con autor y editorial opcionales.
-Autor: [tu nombre] | Requerimientos/RN: RF-13, RF-19 / RN-05, RN-06, RN-07, RN-10
+Objetivo: Alta de un recurso electrónico Materiales + RecursosElectronicos
+Autor: Ivonne Irais Rodriguez Jimenez] | Requerimientos/RN: RF-13, RF-19 / RN-05, RN-06, RN-07, RN-10
 Parámetros, tipos y valores permitidos:
   @clasifUsbi NVARCHAR(8)   clasificación USBI, obligatoria
   @titulo NVARCHAR(200)     obligatorio
@@ -21,14 +21,39 @@ Prueba válida, frontera e inválida:
   Frontera: sin autor ni editorial.
   Inválida: sin clasificación o año fuera de rango.
 */
-USE BibliotecaFEI;
-GO
-
 CREATE OR ALTER PROCEDURE dbo.spi_recursos_electronicos
     @clasifUsbi NVARCHAR(8),
     @titulo NVARCHAR(200),
     @anioPublicacion INT,
-    @editoria
+    @editorial NVARCHAR(100) = NULL,
+    @autor NVARCHAR(150) = NULL,
+    @idMaterial INT OUTPUT,
+    @salida INT OUTPUT,
+    @mensaje NVARCHAR(MAX) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET @idMaterial = NULL;
+
+    SET @clasifUsbi = LTRIM(RTRIM(@clasifUsbi));
+    SET @titulo     = LTRIM(RTRIM(@titulo));
+    SET @editorial  = NULLIF(LTRIM(RTRIM(@editorial)), '');
+    SET @autor      = NULLIF(LTRIM(RTRIM(@autor)), '');
+
+    IF NULLIF(@clasifUsbi, '') IS NULL
+       OR NULLIF(@titulo, '') IS NULL
+       OR @anioPublicacion IS NULL
+    BEGIN
+        SET @salida = 400;
+        SET @mensaje = 'Faltan datos obligatorios';
+        RETURN;
+    END
+
+    IF @anioPublicacion NOT BETWEEN 1500 AND 2026
+    BEGIN
+        SET @salida = 400;
+        SET @mensaje = 'El año de publicación está fuera de rango';
+        RETURN;
     END
 
     IF NOT EXISTS (SELECT 1 FROM TiposMateriales WHERE idTipoMaterial = 'T3')
@@ -38,7 +63,6 @@ CREATE OR ALTER PROCEDURE dbo.spi_recursos_electronicos
         RETURN;
     END
 
-    -- Evita duplicar el mismo recurso electrónico
     IF EXISTS (
         SELECT 1
         FROM Materiales
@@ -59,7 +83,6 @@ CREATE OR ALTER PROCEDURE dbo.spi_recursos_electronicos
                 @idAutor NVARCHAR(5) = NULL,
                 @ultimoNumero INT;
 
-        -- Editorial: buscar o crear
         IF @editorial IS NOT NULL
         BEGIN
             SELECT @idEditorial = idEditorial
@@ -78,7 +101,6 @@ CREATE OR ALTER PROCEDURE dbo.spi_recursos_electronicos
             END
         END
 
-        -- Autor: buscar o crear
         IF @autor IS NOT NULL
         BEGIN
             SELECT @idAutor = idAutor
