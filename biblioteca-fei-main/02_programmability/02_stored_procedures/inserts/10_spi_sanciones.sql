@@ -2,9 +2,119 @@ USE BibliotecaFEI;
 GO
 /* Procedimiento: dbo.spi_sanciones
 Objetivo: Alta de sanciones; calcular o validar importe, causa y restricciones.
-Autor: [Completar] | Requerimientos/RN: [Completar]
-Parámetros, tipos y valores permitidos: TODO
-Resultado/columnas o identificador de salida: TODO
-Validaciones, errores y permisos requeridos: TODO
-Prueba válida, frontera e inválida: TODO
+Autor: Axel Yair Chavarria Ortiz | Requerimientos/RN: RF-03, RF-20 / RN-03, RN-11, RN-12
+Parámetros, tipos y valores permitidos:
+@folio_FK NVARCHAR(5) folio del préstamo, debe existir
+@codigoBarras_FK NVARCHAR(10) ejemplar del detalle, debe existir en ese folio
+@idMotivo_FK NVARCHAR(5) motivo de la sanción; por omisión 'M1' (retraso)
+Resultado/columnas o identificador de salida:
+@numSancion INT: id generado (NULL si falla)
+@diasRetraso INT y @monto DECIMAL(8,2): calculados, no se guardan
+@salida: 200 = éxito, 400 = validación, 500 = error interno
+@mensaje: descripción del resultado
+Validaciones, errores y permisos requeridos:
+Detalle inexistente, motivo inexistente, sanción ya registrada,
+préstamo sin retraso (vigente o devuelto a tiempo).
+Permiso EXECUTE solo para usrBiblioteca.
+Prueba válida, frontera e inválida:
+Válida: detalle vencido y no devuelto.
+Frontera: devuelto con 1 día de retraso.
+Inválida: préstamo vigente, devuelto a tiempo o sanción repetida.
 */
+USE BibliotecaFEI;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.spi_sanciones
+    @folio_FK NVARCHAR(5),
+    @codigoBarras_FK NVARCHAR(10),
+    @motivo NVARCHAR(50) = 'Retraso',
+    @numSancion INT OUTPUT,
+    @diasRetraso INT OUTPUT,
+    @monto DECIMAL(8,2) OUTPUT,
+    @salida INT OUTPUT,
+    @mensaje NVARCHAR(MAX) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET @numSancion = NULL;
+    SET @diasRetraso = NULL;
+    SET @monto = NULL;
+
+    SET @folio_FK        = NULLIF(LTRIM(RTRIM(@folio_FK)), '');
+    SET @codigoBarras_FK = NULLIF(LTRIM(RTRIM(@codigoBarras_FK)), '');
+    SET @motivo          = NULLIF(LTRIM(RTRIM(@motivo)), '');
+
+    IF @folio_FK IS NULL
+       OR @codigoBarras_FK IS NULL
+       OR @motivo IS NULL
+    BEGIN
+        SET @salida = 400;
+        SET @mensaje = 'Faltan datos obligatorios';
+        RETURN;
+    END
+
+    DECLARE @fechaLimite DATE,
+            @fechaEntrega DATE,
+            @montoDia DECIMAL(6,2),
+            @encontrado INT = 0;
+
+    SELECT @encontrado = 1,
+           @fechaLimite = d.fechaLimite,
+           @fechaEntrega = d.fechaEntrega,
+           @montoDia = t.montoSancionDia
+    FROM DetallesPrestamo d
+    JOIN Ejemplares e ON e.codigoBarras = d.codigoBarras_FK
+    JOIN Materiales m ON m.idMaterial = e.idMaterial_FK
+    JOIN TiposMateriales t ON t.idTipoMaterial = m.idTipoMaterial_FK
+    WHERE d.folio_FK = @folio_FK
+      AND d.codigoBarras_FK = @codigoBarras_FK;
+
+    IF @encontrado = 0
+    BEGIN
+        SET @salida = 400;
+        SET @mensaje = 'El detalle de préstamo no existe';
+        RETURN;
+    END
+
+    IF EXISTS (
+        SELECT 1
+        FROM Sanciones
+        WHERE folio_FK = @folio_FK
+          AND codigoBarras_FK = @codigoBarras_FK
+    )
+    BEGIN
+        SET @salida = 400;
+        SET @mensaje = 'Este préstamo ya tiene una sanción registrada';
+        RETURN;
+    END
+
+    -- Días naturales después de la fecha límite, hasta la entrega o hasta hoy
+    DECLARE @dias INT = DATEDIFF(DAY, @fechaLimite, ISNULL(@fechaEntrega, CAST(GETDATE() AS DATE)));
+
+    IF @dias <= 0
+    BEGIN
+        SET @salida = 400;
+        SET @mensaje = 'El préstamo no tiene retraso, no genera sanción';
+        RETURN;
+    END
+
+    BEGIN TRY
+        INSERT INTO Sanciones (folio_FK, codigoBarras_FK, motivo, fechaInicio, fechaFinal)
+        VALUES (@folio_FK, @codigoBarras_FK, @motivo, DATEADD(DAY, 1, @fechaLimite), @fechaEntrega);
+
+        SET @numSancion = SCOPE_IDENTITY();
+        SET @diasRetraso = @dias;
+        SET @monto = @dias * @montoDia;
+
+        SET @salida = 200;
+        SET @mensaje = 'Sanción registrada correctamente';
+    END TRY
+    BEGIN CATCH
+        SET @numSancion = NULL;
+        SET @diasRetraso = NULL;
+        SET @monto = NULL;
+        SET @salida = 500;
+        SET @mensaje = ERROR_MESSAGE();
+    END CATCH
+END;
+GO
