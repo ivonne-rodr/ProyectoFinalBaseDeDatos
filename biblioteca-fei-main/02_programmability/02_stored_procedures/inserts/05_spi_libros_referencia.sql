@@ -2,25 +2,25 @@ USE BibliotecaFEI;
 GO
 /* Procedimiento: dbo.spi_libros_referencia
 Objetivo: Alta de un libro de referencia (Materiales + Libros + LibrosDeReferencia).
-Autor: Ivonne Irais Rodriguez Jimenez | Requerimientos/RN: RF-13, RF-19 / RN-05, RN-06, RN-07, RN-10
+Autor: Lia Huerta Viveros | Requerimientos/RN: RF-13, RF-19 / RN-05, RN-06, RN-07, RN-10
 Parámetros, tipos y valores permitidos:
-  @clasifUsbi NVARCHAR(8)   obligatoria
-  @titulo NVARCHAR(200)     obligatorio
-  @anioPublicacion INT      entre 1500 y 2026
-  @isbn NVARCHAR(15)        obligatorio, único
-  @editorial NVARCHAR(100)  opcional; si no existe se crea
-  @autor NVARCHAR(150)      opcional; si no existe se crea
+@clasifUsbi NVARCHAR(8)   obligatoria
+@titulo NVARCHAR(200)     obligatorio
+@anioPublicacion INT      entre 1500 y 2026
+@isbn NVARCHAR(15)        obligatorio, único
+@editorial NVARCHAR(100)  opcional; si no existe se crea
+@autor NVARCHAR(150)      opcional; si no existe se crea
 Resultado/columnas o identificador de salida:
-  @idMaterial: id generado (NULL si falla)
-  @salida: 200 = éxito, 400 = validación, 500 = error interno
-  @mensaje: descripción del resultado
+@idMaterial: id generado (NULL si falla)
+@salida: 200 = éxito, 400 = validación, 500 = error interno
+@mensaje: descripción del resultado
 Validaciones, errores y permisos requeridos:
-  Campos obligatorios, año fuera de rango, ISBN duplicado.
-  Permiso EXECUTE solo para usrBiblioteca.
+Campos obligatorios, año fuera de rango, ISBN duplicado.
+Permiso EXECUTE solo para usrBiblioteca.
 Prueba válida, frontera e inválida:
-  Válida: con autor y editorial.
-  Frontera: sin autor ni editorial.
-  Inválida: ISBN repetido o sin clasificación.
+Válida: con autor y editorial.
+Frontera: sin autor ni editorial.
+Inválida: ISBN repetido o sin clasificación.
 */
 CREATE OR ALTER PROCEDURE dbo.spi_libros_referencia
     @clasifUsbi NVARCHAR(8),
