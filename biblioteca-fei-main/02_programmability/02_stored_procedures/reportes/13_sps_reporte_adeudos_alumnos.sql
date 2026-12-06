@@ -4,7 +4,7 @@ GO
 Objetivo: Reporte 3 (DQL). Auditoría y adeudos totales por multas de los alumnos: sanciones
 registradas, liquidadas y con saldo, multa calculada, total pagado y saldo pendiente,
 con su estatus respecto al límite de $50.
-Autor: [tu nombre] | Requerimientos/RN: RF-15, RF-20 / RN-03, RN-04, RN-11, RN-12, RN-13
+Autor: Axel Yair Chavarria Ortiz | Requerimientos/RN: RF-15, RF-20 / RN-03, RN-04, RN-11, RN-12, RN-13
 Parámetros, tipos y valores permitidos:
  @idUsuario NVARCHAR(10) = NULL   opcional; si se indica, debe existir y ser alumno (rol R1). NULL = todos
 @fechaCorte DATE = NULL  fecha hasta la cual corre la multa y se consideran los pagos;
