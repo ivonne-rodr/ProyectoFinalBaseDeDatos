@@ -99,7 +99,7 @@ BEGIN
     END
 
     BEGIN TRY
-        INSERT INTO Sanciones (folio_FK, codigoBarras_FK, motivo, fechaInicio, fechaFinal)
+        INSERT INTO Sanciones (folio_FK, codigoBarras_FK, idMotivo_FK, fechaInicio, fechaFinal)
         VALUES (@folio_FK, @codigoBarras_FK, @motivo, DATEADD(DAY, 1, @fechaLimite), @fechaEntrega);
 
         SET @numSancion = SCOPE_IDENTITY();
