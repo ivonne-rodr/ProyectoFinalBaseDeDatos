@@ -4,12 +4,12 @@ GO
 Objetivo: Alta de un libro de literatura (Materiales + Libros + LibrosDeLiteratura).
 Autor: Abdias Arcos Sanchez | Requerimientos/RN: RF-13, RF-19 / RN-05, RN-06, RN-07, RN-10
 Parámetros, tipos y valores permitidos:
-  @clasifUsbi NVARCHAR(8)   obligatoria
-  @titulo NVARCHAR(200)     obligatorio
-  @anioPublicacion INT      entre 1500 y 2026
-  @isbn NVARCHAR(15)        obligatorio, único
-  @editorial NVARCHAR(100)  opcional; si no existe se crea
-  @autor NVARCHAR(150)      opcional; si no existe se crea
+  @clasifUsbi NVARCHAR(8) obligatoria
+  @titulo NVARCHAR(200) obligatorio
+  @anioPublicacion INT entre 1500 y 2026
+  @isbn NVARCHAR(15) obligatorio, único
+  @editorial NVARCHAR(100) opcional; si no existe se crea
+  @autor NVARCHAR(150)  opcional; si no existe se crea
 Resultado/columnas o identificador de salida:
   @idMaterial: id generado (NULL si falla)
   @salida: 200 = éxito, 400 = validación, 500 = error interno

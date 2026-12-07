@@ -4,10 +4,10 @@ GO
 Objetivo: Alta de un recurso electrónico Materiales + RecursosElectronicos
 Autor: Ivonne Irais Rodriguez Jimenez] | Requerimientos/RN: RF-13, RF-19 / RN-05, RN-06, RN-07, RN-10
 Parámetros, tipos y valores permitidos:
-@clasifUsbi NVARCHAR(8)   clasificación USBI, obligatoria
-@titulo NVARCHAR(200)     obligatorio
-@anioPublicacion INT      entre 1500 y 2026
-@autor NVARCHAR(150)      opcional; si no existe se crea
+@clasifUsbi NVARCHAR(8) clasificación USBI, obligatoria
+@titulo NVARCHAR(200) obligatorio
+@anioPublicacion INT entre 1500 y 2026
+@autor NVARCHAR(150) opcional; si no existe se crea
 Resultado/columnas o identificador de salida:
 @idMaterial: id generado (NULL si falla)
 @salida: 200 = éxito, 400 = validación, 500 = error interno

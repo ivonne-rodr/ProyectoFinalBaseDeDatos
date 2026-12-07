@@ -5,12 +5,12 @@ Objetivo: Alta de usuarios.
 Autor: Ivonne Irais Rodriguez Jimenez | Requerimientos/RN: RF-09, RF-10, RF-16 / RN-01,  RN-09, RN-14
 Parámetros, tipos y valores permitidos: 
 @idUsuario NVARCHAR(10)  matrícula o número de personal, llave primaria
-@nombre NVARCHAR(50)     obligatorio
-@apPaterno NVARCHAR(30)  opcional 
-@apMaterno NVARCHAR(30)  opcional
-@correo NVARCHAR(50)     obligatorio, único
-@idRol_FK NVARCHAR(5)    debe existir en Roles
- @telefono NVARCHAR(15)   opcional, único
+@nombre NVARCHAR(50) obligatorio
+@apPaterno NVARCHAR(30) opcional 
+@apMaterno NVARCHAR(30) opcional
+@correo NVARCHAR(50) obligatorio, único
+@idRol_FK NVARCHAR(5) debe existir en Roles
+ @telefono NVARCHAR(15) opcional, único
 Resultado/columnas o identificador de salida: 
 @salida: 200 = éxito, 400 = validación, 500 = error interno
 @mensaje: descripción del resultado
@@ -44,7 +44,7 @@ BEGIN
     SET @idRol_FK  = NULLIF(LTRIM(RTRIM(@idRol_FK)), '');
     SET @telefono  = NULLIF(LTRIM(RTRIM(@telefono)), '');
 
-    -- Campos obligatorios
+
     IF @idUsuario IS NULL
        OR @nombre IS NULL
        OR @correo IS NULL

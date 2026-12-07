@@ -4,12 +4,11 @@ GO
 Objetivo: Alta de un video, con autor y editorial opcionales.
 Autor: Abdias Arcos Sanchez | Requerimientos/RN: RF-13, RF-19 / RN-05, RN-06, RN-07, RN-10
 Parámetros, tipos y valores permitidos:
-  @clasifUsbi NVARCHAR(8)   obligatoria
-  @titulo NVARCHAR(200)     obligatorio
-  @anioPublicacion INT      entre 1500 y 2026
-  @duracion INT             obligatoria, mayor a 0 (en minutos)
-  @editorial NVARCHAR(100)  opcional; si no existe se crea
-  @autor NVARCHAR(150)      opcional (productor o director); si no existe se crea
+  @clasifUsbi NVARCHAR(8) obligatoria
+  @titulo NVARCHAR(200) obligatorio
+  @anioPublicacion INT entre 1500 y 2026
+  @duracion INT obligatoria, mayor a 0 (en minutos)
+  @autor NVARCHAR(150) opcional (productor o director); si no existe se crea
 Resultado/columnas o identificador de salida:
   @idMaterial: id generado (NULL si falla)
   @salida: 200 = éxito, 400 = validación, 500 = error interno
@@ -22,95 +21,113 @@ Prueba válida, frontera e inválida:
   Frontera: sin autor ni editorial, duración de 1 minuto.
   Inválida: duración 0 o sin clasificación.
 */
-CREATE OR ALTER PROCEDURE dbo.spi_sanciones
-    @folio_FK NVARCHAR(5),
-    @codigoBarras_FK NVARCHAR(10),
-    @motivo NVARCHAR(50) = 'Retraso',
-    @numSancion INT OUTPUT,
-    @diasRetraso INT OUTPUT,
-    @monto DECIMAL(8,2) OUTPUT,
+CREATE OR ALTER PROCEDURE dbo.spi_videos
+    @clasifUsbi NVARCHAR(8),
+    @titulo NVARCHAR(200),
+    @anioPublicacion INT,
+    @duracion INT,
+    @autor NVARCHAR(150) = NULL,
+    @idMaterial INT OUTPUT,
     @salida INT OUTPUT,
     @mensaje NVARCHAR(MAX) OUTPUT
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET @numSancion = NULL;
-    SET @diasRetraso = NULL;
-    SET @monto = NULL;
+    SET @idMaterial = NULL;
 
-    SET @folio_FK        = NULLIF(LTRIM(RTRIM(@folio_FK)), '');
-    SET @codigoBarras_FK = NULLIF(LTRIM(RTRIM(@codigoBarras_FK)), '');
-    SET @motivo          = NULLIF(LTRIM(RTRIM(@motivo)), '');
+    SET @clasifUsbi = NULLIF(LTRIM(RTRIM(@clasifUsbi)), '');
+    SET @titulo     = NULLIF(LTRIM(RTRIM(@titulo)), '');
+    SET @autor      = NULLIF(LTRIM(RTRIM(@autor)), '');
 
-    IF @folio_FK IS NULL
-       OR @codigoBarras_FK IS NULL
-       OR @motivo IS NULL
+    IF @clasifUsbi IS NULL
+       OR @titulo IS NULL
+       OR @anioPublicacion IS NULL
+       OR @duracion IS NULL
     BEGIN
         SET @salida = 400;
         SET @mensaje = 'Faltan datos obligatorios';
         RETURN;
     END
 
-    DECLARE @fechaLimite DATE,
-            @fechaEntrega DATE,
-            @montoDia DECIMAL(6,2),
-            @encontrado INT = 0;
-
-    SELECT @encontrado = 1,
-           @fechaLimite = d.fechaLimite,
-           @fechaEntrega = d.fechaEntrega,
-           @montoDia = t.montoSancionDia
-    FROM DetallesPrestamo d
-    JOIN Ejemplares e ON e.codigoBarras = d.codigoBarras_FK
-    JOIN Materiales m ON m.idMaterial = e.idMaterial_FK
-    JOIN TiposMateriales t ON t.idTipoMaterial = m.idTipoMaterial_FK
-    WHERE d.folio_FK = @folio_FK
-      AND d.codigoBarras_FK = @codigoBarras_FK;
-
-    IF @encontrado = 0
+    IF @anioPublicacion NOT BETWEEN 1500 AND 2026
     BEGIN
         SET @salida = 400;
-        SET @mensaje = 'El detalle de préstamo no existe';
+        SET @mensaje = 'El año de publicación está fuera de rango';
+        RETURN;
+    END
+
+    IF @duracion <= 0
+    BEGIN
+        SET @salida = 400;
+        SET @mensaje = 'La duración debe ser mayor a 0 minutos';
+        RETURN;
+    END
+
+    IF NOT EXISTS (SELECT 1 FROM TiposMateriales WHERE idTipoMaterial = 'T5')
+    BEGIN
+        SET @salida = 400;
+        SET @mensaje = 'El tipo de material T5 no existe en el catálogo';
         RETURN;
     END
 
     IF EXISTS (
         SELECT 1
-        FROM Sanciones
-        WHERE folio_FK = @folio_FK
-          AND codigoBarras_FK = @codigoBarras_FK
+        FROM Materiales
+        WHERE idTipoMaterial_FK = 'T5'
+          AND titulo = @titulo
+          AND clasifUsbi = @clasifUsbi
     )
     BEGIN
         SET @salida = 400;
-        SET @mensaje = 'Este préstamo ya tiene una sanción registrada';
-        RETURN;
-    END
-
-    -- RN-03 / RN-11: días naturales después de la fecha límite, hasta la entrega o hasta hoy
-    DECLARE @dias INT = DATEDIFF(DAY, @fechaLimite, ISNULL(@fechaEntrega, CAST(GETDATE() AS DATE)));
-
-    IF @dias <= 0
-    BEGIN
-        SET @salida = 400;
-        SET @mensaje = 'El préstamo no tiene retraso, no genera sanción';
+        SET @mensaje = 'Ya existe un video con el mismo título y clasificación';
         RETURN;
     END
 
     BEGIN TRY
-        INSERT INTO Sanciones (folio_FK, codigoBarras_FK, motivo, fechaInicio, fechaFinal)
-        VALUES (@folio_FK, @codigoBarras_FK, @motivo, DATEADD(DAY, 1, @fechaLimite), @fechaEntrega);
+        BEGIN TRANSACTION;
 
-        SET @numSancion = SCOPE_IDENTITY();
-        SET @diasRetraso = @dias;
-        SET @monto = @dias * @montoDia;
+        DECLARE @idAutor NVARCHAR(5) = NULL,
+                @ultimoNumero INT;
 
+        IF @autor IS NOT NULL
+        BEGIN
+            SELECT @idAutor = idAutor
+            FROM Autores
+            WHERE nombre = @autor;
+
+            IF @idAutor IS NULL
+            BEGIN
+                SELECT @ultimoNumero = ISNULL(MAX(CAST(SUBSTRING(idAutor, 2, 4) AS INT)), 0)
+                FROM Autores;
+
+                SET @idAutor = 'A' + CAST(@ultimoNumero + 1 AS NVARCHAR(4));
+
+                INSERT INTO Autores (idAutor, nombre)
+                VALUES (@idAutor, @autor);
+            END
+        END
+
+        INSERT INTO Materiales (idTipoMaterial_FK, titulo, anioPublicacion, clasifUsbi)
+        VALUES ('T5', @titulo, @anioPublicacion, @clasifUsbi);
+
+        SET @idMaterial = SCOPE_IDENTITY();
+
+        INSERT INTO Videos (idMaterial_FK, duracion)
+        VALUES (@idMaterial, @duracion);
+
+        IF @idAutor IS NOT NULL
+        BEGIN
+            INSERT INTO MaterialesAutores (idMaterial_FK, idAutor_FK)
+            VALUES (@idMaterial, @idAutor);
+        END
+
+        COMMIT TRANSACTION;
         SET @salida = 200;
-        SET @mensaje = 'Sanción registrada correctamente';
+        SET @mensaje = 'Video registrado correctamente';
     END TRY
     BEGIN CATCH
-        SET @numSancion = NULL;
-        SET @diasRetraso = NULL;
-        SET @monto = NULL;
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        SET @idMaterial = NULL;
         SET @salida = 500;
         SET @mensaje = ERROR_MESSAGE();
     END CATCH

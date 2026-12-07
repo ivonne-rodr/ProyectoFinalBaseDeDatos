@@ -4,11 +4,10 @@ GO
 Objetivo: Alta de material complementario, Materiales + MaterialesComplementarios.
 Autor: Axel Yair Chavarria Ortiz | Requerimientos/RN: RF-13, RF-19 / RN-05, RN-06, RN-07, RN-10
 Parámetros, tipos y valores permitidos:
-  @clasifUsbi NVARCHAR(8)   obligatoria
-  @titulo NVARCHAR(200)     obligatorio
-  @anioPublicacion INT      entre 1500 y 2026
-  @editorial NVARCHAR(100)  opcional; si no existe se crea
-  @autor NVARCHAR(150)      opcional; si no existe se crea
+  @clasifUsbi NVARCHAR(8) obligatoria
+  @titulo NVARCHAR(200) obligatorio
+  @anioPublicacion INT entre 1500 y 2026
+  @autor NVARCHAR(150) opcional; si no existe se crea
 Resultado/columnas o identificador de salida:
   @idMaterial: id generado (NULL si falla)
   @salida: 200 = éxito, 400 = validación, 500 = error interno
@@ -20,12 +19,12 @@ Prueba válida, frontera e inválida:
   Válida: con autor y editorial. Frontera: sin autor ni editorial.
   Inválida: sin clasificación.
 */
-
+USE BibliotecaFEI;
+GO
 CREATE OR ALTER PROCEDURE dbo.spi_material_complementario
     @clasifUsbi NVARCHAR(8),
     @titulo NVARCHAR(200),
     @anioPublicacion INT,
-    @editorial NVARCHAR(100) = NULL,
     @autor NVARCHAR(150) = NULL,
     @idMaterial INT OUTPUT,
     @salida INT OUTPUT,
@@ -37,7 +36,6 @@ BEGIN
 
     SET @clasifUsbi = LTRIM(RTRIM(@clasifUsbi));
     SET @titulo     = LTRIM(RTRIM(@titulo));
-    SET @editorial  = NULLIF(LTRIM(RTRIM(@editorial)), '');
     SET @autor      = NULLIF(LTRIM(RTRIM(@autor)), '');
 
     IF NULLIF(@clasifUsbi, '') IS NULL
@@ -79,30 +77,9 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
-        DECLARE @idEditorial NVARCHAR(5) = NULL,
-                @idAutor NVARCHAR(5) = NULL,
+        DECLARE @idAutor NVARCHAR(5) = NULL,
                 @ultimoNumero INT;
 
-        -- Editorial: buscar o crear
-        IF @editorial IS NOT NULL
-        BEGIN
-            SELECT @idEditorial = idEditorial
-            FROM Editoriales
-            WHERE nombre = @editorial;
-
-            IF @idEditorial IS NULL
-            BEGIN
-                SELECT @ultimoNumero = ISNULL(MAX(CAST(SUBSTRING(idEditorial, 2, 4) AS INT)), 0)
-                FROM Editoriales;
-
-                SET @idEditorial = 'E' + CAST(@ultimoNumero + 1 AS NVARCHAR(4));
-
-                INSERT INTO Editoriales (idEditorial, nombre)
-                VALUES (@idEditorial, @editorial);
-            END
-        END
-
-        -- Autor: buscar o crear
         IF @autor IS NOT NULL
         BEGIN
             SELECT @idAutor = idAutor
@@ -121,8 +98,8 @@ BEGIN
             END
         END
 
-        INSERT INTO Materiales (clasifUsbi, titulo, anioPublicacion, idTipoMaterial_FK)
-        VALUES (@clasifUsbi, @titulo, @anioPublicacion, 'T4');
+        INSERT INTO Materiales (idTipoMaterial_FK, titulo, anioPublicacion, clasifUsbi)
+        VALUES ('T4', @titulo, @anioPublicacion, @clasifUsbi);
 
         SET @idMaterial = SCOPE_IDENTITY();
 
