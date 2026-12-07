@@ -225,7 +225,7 @@ CREATE TABLE Sanciones(
     numSancion INT IDENTITY(1,1) PRIMARY KEY,
     diasRetraso INT CHECK(diasRetraso > 0) NOT NULL,
     fechaInicio DATE DEFAULT GETDATE() NOT NULL,
-    fechaFinal DATE NULL CHECK(fechaFinal IS NULL OR fechaFinal >= fechaInicio),
+    fechaFinal DATE NULL,
     folio_FK NVARCHAR(5) NOT NULL,
     codigoBarras_FK NVARCHAR(10) NOT NULL,
     idMotivo_FK NVARCHAR(5) NOT NULL,
@@ -236,7 +236,10 @@ CREATE TABLE Sanciones(
 
     CONSTRAINT FK_Sanciones_Motivos
     FOREIGN KEY (idMotivo_FK)
-    REFERENCES Motivos(idMotivo)
+    REFERENCES Motivos(idMotivo),
+
+    CONSTRAINT CK_Sanciones_Fechas
+    CHECK(fechaFinal IS NULL OR fechaFinal >= fechaInicio)
 );
 
 CREATE TABLE Pagos(
