@@ -3,7 +3,7 @@ GO
 /* Procedimiento: dbo.spa_fecha_prestamo
 Objetivo: Actualizar la fecha de salida de un préstamo activo y recalcular su fecha límite
 según el tipo de material; informa si queda vigente o vencido respecto a GETDATE().
-Autor: Ivonne Irais Rodriguez Jimenez | Requerimientos/RN: RF-06, RF-21 / RN-06, RT-05
+Autor: Lia Huerta Viveros | Requerimientos/RN: RF-06, RF-21 / RN-06, RT-05
 Parámetros, tipos y valores permitidos:
 @folio_FK NVARCHAR(5) folio del préstamo, debe existir
 @codigoBarras_FK NVARCHAR(10) ejemplar del detalle, debe existir en ese folio
@@ -28,14 +28,14 @@ CREATE OR ALTER PROCEDURE dbo.spa_fecha_prestamo
     @codigoBarras_FK NVARCHAR(10),
     @nuevaFechaSalida DATE,
     @nuevaFechaLimite DATE OUTPUT,
-    @estatusPlazo NVARCHAR(10) OUTPUT,
+    @situacion NVARCHAR(10) OUTPUT,
     @salida INT OUTPUT,
     @mensaje NVARCHAR(MAX) OUTPUT
 AS
 BEGIN
     SET NOCOUNT ON;
     SET @nuevaFechaLimite = NULL;
-    SET @estatusPlazo = NULL;
+    SET @situacion = NULL;
 
     SET @folio_FK = NULLIF(LTRIM(RTRIM(@folio_FK)), '');
     SET @codigoBarras_FK = NULLIF(LTRIM(RTRIM(@codigoBarras_FK)), '');
@@ -103,7 +103,7 @@ BEGIN
         --  recalcular fecha límite 
         SET @nuevaFechaLimite = DATEADD(DAY, @diasPrestamo, @nuevaFechaSalida);
 
-        SET @estatusPlazo = CASE
+        SET @situacion = CASE
             WHEN @nuevaFechaLimite < CAST(GETDATE() AS DATE) THEN 'Vencido'
             ELSE 'Vigente'
         END;
@@ -126,12 +126,12 @@ BEGIN
         COMMIT TRANSACTION;
 
         SET @salida = 200;
-        SET @mensaje = 'Fecha de préstamo recalculada correctamente (' + @estatusPlazo + ')';
+        SET @mensaje = 'Fecha de préstamo recalculada correctamente (' + @situacion + ')';
     END TRY
     BEGIN CATCH
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
         SET @nuevaFechaLimite = NULL;
-        SET @estatusPlazo = NULL;
+        SET @situacion = NULL;
         SET @salida = 500;
         SET @mensaje = ERROR_MESSAGE();
     END CATCH

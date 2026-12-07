@@ -31,28 +31,28 @@ BEGIN
 END;
 GO
 
-
 /* Procedimiento: dbo.spi_prestamos
 Objetivo: Alta de préstamos; validar elegibilidad, disponibilidad, límites, adeudos y plazos.
 Autor: Ivonne Irais Rodriguez Jimenez | Requerimientos/RN: RF-01, RF-04, RF-05, RF-06, RF-08, RF-09 / RN-01, RN-04, RN-05, RN-06, RN-08, RN-09, RN-12
 Parámetros, tipos y valores permitidos:
-  @folio NVARCHAR(5)         folio del préstamo; si no existe se crea, si existe se agrega el ejemplar a ese folio
-  @idUsuario_FK NVARCHAR(10) matrícula o número de personal, debe existir
-  @codigoBarras_FK NVARCHAR(10) ejemplar disponible
-  @fechaSalida DATE          entre 2026-11-15 y 2026-12-15
+@folio NVARCHAR(5),  folio del préstamo; si no existe se crea, si existe se agrega el ejemplar a ese folio
+@idUsuario_FK NVARCHAR(10) matrícula o número de personal, debe existir
+@codigoBarras_FK NVARCHAR(10) ejemplar disponible
+@fechaSalida DATE  entre 2026-11-15 y 2026-12-15
 Resultado/columnas o identificador de salida:
-  @fechaLimite DATE: fecha límite calculada (NULL si falla)
-  @salida: 200 = éxito, 400 = validación, 500 = error interno
-  @mensaje: descripción del resultado
+@fechaLimite DATE: fecha límite calculada (NULL si falla)
+@salida: 200 = éxito, 400 = validación, 500 = error interno
+@mensaje: descripción del resultado
 Validaciones, errores y permisos requeridos:
-  Usuario inexistente, folio de otro usuario, ejemplar inexistente o no disponible,
-  adeudo mayor a $50, límite por tipo excedido, mismo título ya prestado, fecha fuera de rango.
-  Permiso EXECUTE solo para usrBiblioteca.
+Usuario inexistente, folio de otro usuario, ejemplar inexistente o no disponible,
+adeudo mayor a $50, límite por tipo excedido, mismo título ya prestado, fecha fuera de rango.
+Permiso EXECUTE solo para usrBiblioteca.
 Prueba válida, frontera e inválida:
-  Válida: usuario sin adeudo, ejemplar disponible.
-  Frontera: quinto libro (límite 4) rechazado; cuarto libro aceptado.
-  Inválida: usuario inexistente, ejemplar ya prestado, adeudo mayor a $50.
+Válida: usuario sin adeudo, ejemplar disponible.
+Frontera: quinto libro (límite 4) rechazado; cuarto libro aceptado.
+Inválida: usuario inexistente, ejemplar ya prestado, adeudo mayor a $50.
 */
+
 CREATE OR ALTER PROCEDURE dbo.spi_prestamos
     @folio NVARCHAR(5),
     @idUsuario_FK NVARCHAR(10),
@@ -84,7 +84,6 @@ BEGIN
         RETURN;
     END
 
-    -- RN-01 / RN-09: usuario registrado
     IF NOT EXISTS (SELECT 1 FROM Usuarios WHERE idUsuario = @idUsuario_FK)
     BEGIN
         SET @salida = 400;
@@ -92,7 +91,6 @@ BEGIN
         RETURN;
     END
 
-    -- El folio, si ya existe, debe pertenecer al mismo usuario
     IF EXISTS (SELECT 1 FROM Prestamos WHERE folio = @folio AND idUsuario_FK <> @idUsuario_FK)
     BEGIN
         SET @salida = 400;
@@ -100,7 +98,6 @@ BEGIN
         RETURN;
     END
 
-    -- Ejemplar existente
     DECLARE @idMaterial INT, @idTipo NVARCHAR(5), @estado BIT;
     SELECT @idMaterial = e.idMaterial_FK,
            @estado = e.estado,
@@ -128,7 +125,6 @@ BEGIN
         RETURN;
     END
 
-    -- RN-04 / RN-12: adeudo mayor a $50
     IF dbo.fn_adeudoUsuario(@idUsuario_FK) > 50
     BEGIN
         SET @salida = 400;
@@ -136,7 +132,6 @@ BEGIN
         RETURN;
     END
 
-    -- RN-08: no tener ya prestado el mismo título
     IF EXISTS (
         SELECT 1
         FROM DetallesPrestamo d
@@ -152,7 +147,6 @@ BEGIN
         RETURN;
     END
 
-    -- RN-05: límite por tipo de material
     DECLARE @limite INT, @dias INT, @activos INT;
     SELECT @limite = maxPrestamosSimultaneos,
            @dias = diasPrestamo
@@ -184,7 +178,6 @@ BEGIN
             VALUES (@folio, @fechaSalida, @idUsuario_FK);
         END
 
-        -- RN-06: fecha límite según el tipo de material
         SET @fechaLimite = DATEADD(DAY, @dias, @fechaSalida);
 
         INSERT INTO DetallesPrestamo
