@@ -1,5 +1,25 @@
 USE BibliotecaFEI;
 GO
+/* Procedimiento: dbo.spi_ejemplares
+Objetivo: Alta de ejemplares físicos asociados a un material existente del catálogo.
+Autor: Lia Huerta Viveros | Requerimientos/RN: RF-13, RF-19 / RN-05, RN-06, RN-10
+Parámetros, tipos y valores permitidos:
+@codigoBarras NVARCHAR(10) código único del ejemplar, obligatorio, llave primaria
+@idMaterial_FK INT identificador del material en catálogo, obligatorio, debe existir en Materiales
+@piso TINYINT piso de ubicación (entre 1 y 3), obligatorio
+@area NVARCHAR(50) área o sección física de ubicación, obligatoria
+@estado BIT disponibilidad inicial (1 = disponible, 0 = no disponible), opcional (por defecto 1)
+Resultado/columnas o identificador de salida:
+@salida: 200 = éxito, 400 = validación, 500 = error interno
+@mensaje: descripción del resultado
+Validaciones, errores y permisos requeridos:
+Campos obligatorios vacíos, piso fuera de rango (1-3), código de barras duplicado, material inexistente.
+Permiso EXECUTE solo para usrBiblioteca.
+Prueba válida, frontera e inválida:
+Válida: ejemplar con código de barras nuevo, material existente, piso 2 y área válida.
+Frontera: piso 1 o piso 3 con estado por defecto (1).
+Inválida: código de barras repetido, piso 4 o idMaterial_FK inexistente.
+*/
 
 CREATE OR ALTER PROCEDURE dbo.spi_ejemplares
     @codigoBarras NVARCHAR(10),
