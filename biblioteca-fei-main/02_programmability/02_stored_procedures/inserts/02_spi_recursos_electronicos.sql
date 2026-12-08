@@ -103,8 +103,8 @@ BEGIN
 
         SET @idMaterial = SCOPE_IDENTITY();
 
-        INSERT INTO RecursosElectronicos (idMaterial_FK)
-        VALUES (@idMaterial);
+        ---INSERT INTO RecursosElectronicos (idMaterial_FK)---
+        --VALUES (@idMaterial)--
 
         IF @idAutor IS NOT NULL
         BEGIN
