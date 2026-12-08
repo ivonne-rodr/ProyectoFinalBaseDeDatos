@@ -12,7 +12,7 @@ No se incluyen entidades resueltas: el diseño corresponde al equipo.
 
 -- Obligatorio: atributos camelCase, iniciando con minúscula.
 
-/*DROP TABLE IF EXISTS Pagos;
+DROP TABLE IF EXISTS Pagos;
 DROP TABLE IF EXISTS Sanciones;
 DROP TABLE IF EXISTS DetallesPrestamo;
 DROP TABLE IF EXISTS Videos;
@@ -28,7 +28,7 @@ DROP TABLE IF EXISTS Editoriales;
 DROP TABLE IF EXISTS TiposMateriales;
 DROP TABLE IF EXISTS Autores;
 DROP TABLE IF EXISTS Roles;
-GO*/
+GO
 
 CREATE TABLE Roles (
     idRol NVARCHAR(5) NOT NULL PRIMARY KEY,
@@ -103,7 +103,6 @@ CREATE TABLE Ejemplares (
     idMaterial_FK INT NOT NULL,
     piso TINYINT CHECK (piso BETWEEN 1 AND 3) NOT NULL,
     area NVARCHAR(50) NOT NULL,
-    estanteria NVARCHAR(50) NULL,
     estado BIT NOT NULL, -- 0 = no disponible, 1 = disponible
     CONSTRAINT FK_Ejemplares_Materiales
     FOREIGN KEY (idMaterial_FK) REFERENCES Materiales(idMaterial)
