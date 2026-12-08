@@ -1,7 +1,7 @@
 USE BibliotecaFEI;
 GO
 /* Procedimiento: dbo.spi_libros_referencia
-Objetivo: Alta de un libro de referencia (Materiales + Libros + LibrosDeReferencia).
+Objetivo: Alta de un libro de referencia (Materiales + Libros).
 Autor: Lia Huerta Viveros | Requerimientos/RN: RF-13, RF-19 / RN-05, RN-06, RN-07, RN-10
 Parámetros, tipos y valores permitidos:
 @clasifUsbi NVARCHAR(8) obligatoria
