@@ -53,15 +53,18 @@ GRANT EXECUTE ON OBJECT::dbo.spi_videos TO usrBiblioteca;
 GRANT EXECUTE ON OBJECT::dbo.spi_prestamos TO usrBiblioteca;
 GRANT EXECUTE ON OBJECT::dbo.spi_sanciones TO usrBiblioteca;
 GRANT EXECUTE ON OBJECT::dbo.sps_reporte_prestamos_usuario TO usrBiblioteca;
+GRANT EXECUTE ON OBJECT::dbo.spi_ejemplares TO usrBiblioteca;
 
 -- Perfil alumno y docente: solo consulta/reporte permitido
 GRANT EXECUTE ON OBJECT::dbo.sps_reporte_prestamos_usuario TO usrAlumno;
 GRANT EXECUTE ON OBJECT::dbo.sps_reporte_prestamos_usuario TO usrDocente;
 
+
 -- Bloqueo explícito de operaciones administrativas/de escritura para alumnos y docentes
 DENY EXECUTE ON OBJECT::dbo.spi_usuarios TO usrAlumno, usrDocente;
 DENY EXECUTE ON OBJECT::dbo.spi_prestamos TO usrAlumno, usrDocente;
 DENY EXECUTE ON OBJECT::dbo.spi_sanciones TO usrAlumno, usrDocente;
+DENY EXECUTE ON OBJECT::dbo.spi_ejemplares TO usrAlumno, usrDocente;
 GO
 
 -- 4. PRUEBAS POSITIVAS Y NEGATIVAS DE LOS TRES PERFILES
